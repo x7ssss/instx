@@ -1,0 +1,180 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-auditable
+        uses: taiki-e/install-action@cargo-auditable
+
+      - name: Export reproducible build environment
+        shell: pwsh
+        run: |
+          $epoch = (git log -1 --format=%ct).Trim()
+          "SOURCE_DATE_EPOCH=$epoch" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $ver = $env:GITHUB_REF_NAME -replace '^v', ''
+          "VERSION_TAG=$ver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "RUSTFLAGS=-C target-feature=+crt-static -C link-arg=/Brepro -C link-arg=/INCREMENTAL:NO" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Build auditable release binaries
+        run: cargo auditable build --release --locked -p instx-core -p instx-writer -p instx-cli -p instx-gui
+
+      - name: Mechanical zero-network import gate
+        shell: pwsh
+        run: |
+          $sysroot = (rustc --print sysroot).Trim()
+          $readobj = Join-Path $sysroot "lib\rustlib\x86_64-pc-windows-msvc\bin\llvm-readobj.exe"
+          if (-not (Test-Path $readobj)) {
+            throw "llvm-readobj.exe not found at $readobj"
+          }
+          $banned = @("ws2_32.dll", "winhttp.dll", "wininet.dll", "urlmon.dll")
+          foreach ($bin in @("target\release\instx-writer.exe", "target\release\instx.exe")) {
+            $imports = (& $readobj --coff-imports $bin | Out-String)
+            if ($LASTEXITCODE -ne 0) {
+              throw "llvm-readobj failed on $bin"
+            }
+            foreach ($dll in $banned) {
+              if ($imports -match [regex]::Escape($dll)) {
+                throw "zero-network gate failed: $bin imports $dll"
+              }
+            }
+          }
+          Write-Host "Zero-network COFF import check passed."
+
+      - name: Package portable Windows archive
+        shell: pwsh
+        run: |
+          $stage = "dist\windows"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "target\release\instx-gui.exe" "$stage\"
+          Copy-Item "target\release\instx.exe" "$stage\"
+          Copy-Item "target\release\instx-writer.exe" "$stage\"
+          Copy-Item "LICENSE" "$stage\"
+          Copy-Item "VERIFY.md" "$stage\"
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist\instx-v$($env:VERSION_TAG)-windows-x86_64.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-archive
+          path: dist/instx-v*-windows-x86_64.zip
+
+  build-linux:
+    name: Build Linux x64
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install WebKitGTK & Tauri v2 dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            pkg-config
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-auditable
+        uses: taiki-e/install-action@cargo-auditable
+
+      - name: Export reproducible build environment
+        run: |
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          echo "VERSION_TAG=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Build auditable release binaries
+        run: cargo auditable build --release --locked -p instx-core -p instx-writer -p instx-cli -p instx-gui
+
+      - name: Mechanical zero-network dynamic library gate
+        run: |
+          for bin in target/release/instx-writer target/release/instx; do
+            libs=$(ldd "$bin" || true)
+            if echo "$libs" | grep -iE 'libcurl|libssl|libcrypto|libsoup'; then
+              echo "error: forbidden networking library linked into $bin"
+              exit 1
+            fi
+          done
+
+      - name: Package portable Linux archive
+        run: |
+          stage="dist/linux"
+          mkdir -p "$stage/packaging/linux"
+          cp target/release/instx-gui "$stage/"
+          cp target/release/instx "$stage/"
+          cp target/release/instx-writer "$stage/"
+          cp packaging/linux/org.instx.writer.policy "$stage/packaging/linux/"
+          cp LICENSE "$stage/"
+          cp VERIFY.md "$stage/"
+          tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner \
+            -C "$stage" -czf "dist/instx-v${VERSION_TAG}-linux-x86_64.tar.gz" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-archive
+          path: dist/instx-v*-linux-x86_64.tar.gz
+
+  publish:
+    name: Publish & Attest Release
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download release archives
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd artifacts
+          sha256sum instx-v*-windows-x86_64.zip instx-v*-linux-x86_64.tar.gz > SHA256SUMS.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/instx-v*-windows-x86_64.zip
+            artifacts/instx-v*-linux-x86_64.tar.gz
+            artifacts/SHA256SUMS.txt
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            artifacts/instx-v*-windows-x86_64.zip \
+            artifacts/instx-v*-linux-x86_64.tar.gz \
+            artifacts/SHA256SUMS.txt \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --verify-tag

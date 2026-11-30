@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>instx</title>
+  <style>
+    :root {
+      --bg: #141517;
+      --surface: #1c1e21;
+      --surface-alt: #181a1d;
+      --surface-hover: #23262a;
+      --border: #2a2d32;
+      --border-strong: #393d44;
+      --text: #e6e8eb;
+      --text-muted: #8b919a;
+      --accent: #4e7bb0;
+      --accent-hover: #5c8ac0;
+      --accent-subtle: rgba(78, 123, 176, 0.14);
+      --ok: #5c9a72;
+      --warn: #b88c4a;
+      --danger: #c25e5e;
+      --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100vh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    :focus {
+      outline: none;
+    }
+
+    :focus-visible {
+      outline: 1px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Pinned Top Header: CSS Grid (1fr auto 1fr) */
+    .app-header {
+      flex-shrink: 0;
+      height: 40px;
+      padding: 0 12px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-switcher {
+      justify-self: center;
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .tab-btn {
+      height: 28px;
+      padding: 0 12px;
+      border: 0;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .tab-btn:last-child {
+      border-right: 0;
+    }
+
+    .tab-btn:hover:not(:disabled) {
+      color: var(--text);
+    }
+
+    .tab-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .header-actions {
+      justify-self: end;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* Compact controls */
+    .btn {
+      height: 30px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      padding: 0 14px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+      padding: 0 14px;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #cf6d6d;
+      border-color: #cf6d6d;
+    }
+
+    .btn-cancel {
+      background: var(--surface-alt);
+      border-color: var(--border-strong);
+      color: var(--text);
+      padding: 0 12px;
+    }
+
+    .btn-cancel:hover:not(:disabled) {
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .input {
+      height: 30px;
+      width: 100%;
+      padding: 0 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .input:focus {
+      border-color: var(--accent);
+    }
+
+    .select {
+      height: 28px;
+      width: 100%;
+      padding: 0 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+    }
+
+    .select:focus {
+      border-color: var(--accent);
+    }
+
+    .win-options-panel {
+      padding: 6px 10px;
+      gap: 4px;
+    }
+
+    .win-options-panel[hidden] {
+      display: none;
+    }
+
+    .win-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .win-options-grid .input,
+    .win-options-panel .select,
+    .win-driver-row .btn,
+    .win-driver-row .file-display {
+      height: 25px;
+      font-size: 11.5px;
+    }
+
+    .win-driver-row .file-path {
+      font-size: 11.5px;
+    }
+
+    .win-checks {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 3px 12px;
+      align-items: center;
+    }
+
+    .win-checks .check-label {
+      font-size: 11px;
+      line-height: 1.25;
+      gap: 5px;
+    }
+
+    .win-checks .check-label input[type="checkbox"] {
+      width: 13px;
+      height: 13px;
+    }
+
+    .input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Workspace (non-scrolling outer wrapper) */
+    .app-main {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .panel-grow {
+      flex: 1;
+      min-height: 0;
+      flex-shrink: 1;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 16px;
+      flex-shrink: 0;
+    }
+
+    .step-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .file-display {
+      flex: 1;
+      min-width: 0;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .file-path {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .file-path.empty {
+      color: var(--text-muted);
+    }
+
+    .image-summary {
+      font-size: 11px;
+      line-height: 15px;
+      min-height: 15px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .image-summary.ready {
+      color: var(--text);
+    }
+
+    .inline-alert {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 8px;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--danger);
+      background: #211417;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .inline-alert[hidden] {
+      display: none;
+    }
+
+    .inline-alert-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .inline-alert-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #fca5a5;
+      word-break: break-word;
+    }
+
+    .inline-alert-hint {
+      font-size: 11px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .btn-icon {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-icon:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .app-main.drop-hover {
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .app-main.drop-hover #flash-source-panel {
+      border-color: var(--accent);
+    }
+
+    .footer-controls[hidden] {
+      display: none;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(10, 11, 13, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .modal-warning {
+      margin: 0;
+      font-size: 12.5px;
+      color: #fca5a5;
+      line-height: 1.45;
+    }
+
+    .modal-details {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 12px;
+      font-size: 11.5px;
+    }
+
+    .modal-detail-key {
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .modal-detail-val {
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .mode-badge[hidden],
+    .mode-badge:empty {
+      display: none;
+    }
+
+    .mode-badge.accent {
+      border-color: var(--accent);
+      background: var(--accent-subtle);
+      color: var(--text);
+    }
+
+    .mode-badge.warn {
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .mode-badge.ok {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .mode-badge.danger {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .probe-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .probe-cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .probe-cell-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .probe-cell-val {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .probe-cell-val.ok {
+      color: var(--ok);
+    }
+
+    .probe-cell-val.danger {
+      color: var(--danger);
+    }
+
+    .inline-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .inline-meta.ok {
+      color: var(--ok);
+    }
+
+    .inline-meta.err {
+      color: var(--danger);
+    }
+
+    /* Scrollable internal drive list */
+    .drive-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 2px;
+    }
+
+    .drive-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .drive-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .drive-list::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 3px;
+    }
+
+    .drive-item {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .drive-item:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .drive-item[aria-checked="true"] {
+      border-color: var(--accent);
+      background: var(--accent-subtle);
+    }
+
+    .drive-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .radio-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .drive-item[aria-checked="true"] .radio-dot {
+      border-color: var(--accent);
+    }
+
+    .drive-item[aria-checked="true"] .radio-dot::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .drive-info {
+      min-width: 0;
+    }
+
+    .drive-model {
+      font-size: 12px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .drive-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .drive-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .drive-size {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .drive-bus {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px 16px;
+      gap: 4px;
+      color: var(--text-muted);
+      border: 1px solid #26292e;
+      border-radius: 5px;
+      background: #111214;
+    }
+
+    .empty-title {
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .empty-detail {
+      font-size: 11px;
+      color: #6b717b;
+      max-width: 440px;
+      word-break: break-word;
+    }
+
+    /* Restore options */
+    .options-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .segmented {
+      display: inline-flex;
+      height: 30px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .seg-btn {
+      height: 28px;
+      padding: 0 10px;
+      border: 0;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .seg-btn:last-child {
+      border-right: 0;
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    /* Pinned Bottom Action Footer */
+    .app-footer {
+      flex-shrink: 0;
+      padding: 6px 12px 7px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+    }
+
+    .progress-fill.error {
+      background: var(--danger);
+    }
+
+    .progress-fill.done {
+      background: var(--ok);
+    }
+
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 30px;
+    }
+
+    .telemetry-readout {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .status-line {
+      font-size: 12px;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-line.muted {
+      color: var(--text-muted);
+    }
+
+    .status-line.ok {
+      color: var(--ok);
+    }
+
+    .status-line.err {
+      color: var(--danger);
+    }
+
+    .metrics-line {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metrics-line[hidden] {
+      display: none;
+    }
+
+    .footer-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .check-label input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Pinned Header -->
+    <header class="app-header">
+      <div class="header-spacer" aria-hidden="true"></div>
+
+      <nav class="tab-switcher" role="tablist" aria-label="Operations">
+        <button id="tab-flash-btn" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-flash" type="button">Flash</button>
+        <button id="tab-restore-btn" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-restore" type="button">Restore USB</button>
+        <button id="tab-probe-btn" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-probe" type="button">Verify Drive</button>
+      </nav>
+
+      <div class="header-actions">
+        <button id="refresh-btn" class="btn" type="button" title="Refresh target drives">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 2.5V5.5H10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <main id="app-main" class="app-main">
+      <!-- Flash Tab -->
+      <section id="panel-flash" class="tab-panel active" role="tabpanel" aria-labelledby="tab-flash-btn">
+        <!-- Image + Checksum + Mode Badge -->
+        <div id="flash-source-panel" class="panel">
+          <div class="panel-head">
+            <span class="step-label">Image</span>
+            <span id="image-mode-badge" class="mode-badge" hidden></span>
+          </div>
+          <div class="row">
+            <button id="pick-image-btn" class="btn" type="button">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 2.5H9.5L13 6V13.5H3V2.5Z" stroke="currentColor" stroke-width="1.5" />
+                <path d="M9.5 2.5V6H13" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <span>Select Image</span>
+            </button>
+            <div class="file-display">
+              <span id="image-path-text" class="file-path empty">No image selected (.iso, .img, .raw, .gz, .xz, .zst, .zip)</span>
+              <span id="image-size-text" class="inline-meta mono"></span>
+            </div>
+          </div>
+          <div id="image-inspect-summary" class="image-summary mono">Partition layout and mode appear after selection</div>
+          <div class="row">
+            <input
+              id="checksum-input"
+              class="input mono"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="Optional expected SHA-256 (64 hex) or SHA-512 (128 hex)"
+            />
+            <button id="verify-checksum-btn" class="btn" type="button" disabled>Verify</button>
+          </div>
+          <div id="checksum-status" class="inline-meta mono" hidden></div>
+        </div>
+
+        <!-- Windows ISO Unattended Options (shown only for WindowsOptical ISOs) -->
+        <div id="windows-options-panel" class="panel win-options-panel" hidden>
+          <div class="panel-head">
+            <span class="step-label">Windows Options (autounattend.xml)</span>
+            <span class="inline-meta">UEFI zero-blob · BOM-free UTF-8</span>
+          </div>
+          <div class="win-options-grid">
+            <input
+              id="win-user-input"
+              class="input"
+              type="text"
+              maxlength="20"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="Local admin username (optional, skips MS Account)"
+            />
+            <select id="win-edition-select" class="select" aria-label="Windows Edition override">
+              <option value="">Default (Honor Motherboard Key)</option>
+              <option value="VK7JG-NPHTM-C97JM-9MPGT-3V66T">Windows 11 Pro</option>
+              <option value="XQQYW-NFFMW-XJPBH-K8732-CKFFD">Windows 11 IoT Enterprise</option>
+            </select>
+          </div>
+          <div class="row win-driver-row">
+            <button id="pick-driver-btn" class="btn" type="button" title="Select folder containing Intel VMD/RST, AMD RAID, or Wi-Fi drivers">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2 3.5H6.5L8 5H14V12.5H2V3.5Z" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <span>Drivers ($WinPEDriver$)</span>
+            </button>
+            <div class="file-display">
+              <span id="driver-dir-text" class="file-path empty">Optional driver folder (Intel VMD/RST, AMD RAID, Wi-Fi)</span>
+              <button id="clear-driver-btn" class="btn-icon" type="button" aria-label="Clear driver folder" hidden>
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="win-checks">
+            <label class="check-label">
+              <input id="win-bitlocker-check" type="checkbox" checked />
+              <span>Disable automatic BitLocker encryption</span>
+            </label>
+            <label class="check-label">
+              <input id="win-bypass-check" type="checkbox" />
+              <span>Bypass TPM 2.0 / Secure Boot / 4 GB RAM checks</span>
+            </label>
+            <label class="check-label">
+              <input id="win-privacy-check" type="checkbox" checked />
+              <span>Skip OOBE privacy &amp; telemetry prompts</span>
+            </label>
+            <label class="check-label">
+              <input id="win-ca2023-check" type="checkbox" />
+              <span>Use Windows UEFI CA 2023 bootloader (25H2+ Secured-Core PCs)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Target List -->
+        <div class="panel panel-grow">
+          <div class="panel-head">
+            <span class="step-label">Target Drive</span>
+            <span id="drive-count-flash" class="inline-meta mono"></span>
+          </div>
+          <div id="flash-drive-list" class="drive-list" role="radiogroup" aria-label="Removable target drives"></div>
+        </div>
+      </section>
+
+      <!-- Restore USB Tab -->
+      <section id="panel-restore" class="tab-panel" role="tabpanel" aria-labelledby="tab-restore-btn">
+        <div class="panel panel-grow">
+          <div class="panel-head">
+            <span class="step-label">Target Drive</span>
+            <span id="drive-count-restore" class="inline-meta mono"></span>
+          </div>
+          <div id="restore-drive-list" class="drive-list" role="radiogroup" aria-label="Target drive to restore"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="step-label">Clean Storage Format</span>
+          </div>
+          <div class="options-grid">
+            <div class="field">
+              <span class="field-label">Filesystem</span>
+              <div class="segmented" role="group" aria-label="Target filesystem">
+                <button id="fs-fat32-btn" class="seg-btn" type="button" aria-pressed="true" data-fs="fat32">FAT32</button>
+                <button id="fs-exfat-btn" class="seg-btn" type="button" aria-pressed="false" data-fs="exfat">exFAT</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="restore-label-input">Optional Volume Label</label>
+              <input
+                id="restore-label-input"
+                class="input mono"
+                type="text"
+                maxlength="11"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="Optional label up to 11 chars (default INSTX_USB)"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Verify Drive Tab -->
+      <section id="panel-probe" class="tab-panel" role="tabpanel" aria-labelledby="tab-probe-btn">
+        <div class="panel panel-grow">
+          <div class="panel-head">
+            <span class="step-label">Target Drive</span>
+            <span id="drive-count-probe" class="inline-meta mono"></span>
+          </div>
+          <div id="probe-drive-list" class="drive-list" role="radiogroup" aria-label="Target drive to verify"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="step-label">Capacity Probe</span>
+            <span id="probe-status-badge" class="mode-badge" hidden></span>
+          </div>
+          <div class="options-grid">
+            <div class="field">
+              <span class="field-label">Probe Mode</span>
+              <div class="segmented" role="group" aria-label="Capacity probe mode">
+                <button id="probe-safe-btn" class="seg-btn" type="button" aria-pressed="true" data-mode="safe">Non-destructive</button>
+                <button id="probe-full-btn" class="seg-btn" type="button" aria-pressed="false" data-mode="destructive">Destructive</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label">Scope</span>
+              <div id="probe-mode-hint" class="inline-meta">Preserves existing files by backing up touched 4 KiB blocks in RAM</div>
+            </div>
+          </div>
+          <div class="probe-summary">
+            <div class="probe-cell">
+              <span class="probe-cell-label">Reported</span>
+              <span id="probe-reported-val" class="probe-cell-val mono">--</span>
+            </div>
+            <div class="probe-cell">
+              <span class="probe-cell-label">Verified Usable</span>
+              <span id="probe-usable-val" class="probe-cell-val mono">--</span>
+            </div>
+            <div class="probe-cell">
+              <span class="probe-cell-label">Verdict</span>
+              <span id="probe-verdict-val" class="probe-cell-val mono">--</span>
+            </div>
+            <div class="probe-cell">
+              <span class="probe-cell-label">Elapsed / Wrap</span>
+              <span id="probe-blocks-val" class="probe-cell-val mono">--</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="inline-alert" class="inline-alert" role="alert" aria-live="polite" hidden>
+        <div class="inline-alert-body">
+          <div id="inline-alert-title" class="inline-alert-title"></div>
+          <div id="inline-alert-hint" class="inline-alert-hint" hidden></div>
+        </div>
+        <button id="inline-alert-dismiss" class="btn-icon" type="button" aria-label="Dismiss error">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- Pinned Action Footer -->
+    <footer class="app-footer">
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <div class="footer-row">
+        <div class="telemetry-readout">
+          <div id="status-line" class="status-line muted">Ready</div>
+          <div id="metrics-line" class="metrics-line mono" hidden>
+            <span id="bytes-readout"></span>
+            <span id="speed-readout"></span>
+          </div>
+        </div>
+
+        <div id="flash-footer-controls" class="footer-controls">
+          <label class="check-label">
+            <input id="verify-write-check" type="checkbox" checked />
+            <span>Verify read-back</span>
+          </label>
+          <button id="flash-action-btn" class="btn btn-primary" type="button" disabled>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8.5 2L4 9H8L7.5 14L12 7H8L8.5 2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="miter" />
+            </svg>
+            <span>Flash &amp; Verify</span>
+          </button>
+        </div>
+
+        <div id="restore-footer-controls" class="footer-controls" hidden>
+          <button id="restore-action-btn" class="btn btn-primary" type="button" disabled>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+              <path d="M6 8H10M8 6V10" stroke="currentColor" stroke-width="1.4" />
+            </svg>
+            <span>Restore</span>
+          </button>
+        </div>
+
+        <div id="probe-footer-controls" class="footer-controls" hidden>
+          <button id="probe-action-btn" class="btn btn-primary" type="button" disabled>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2L13 4.2V8C13 11.1 10.9 13.6 8 14.3C5.1 13.6 3 11.1 3 8V4.2L8 2Z" stroke="currentColor" stroke-width="1.4" />
+              <path d="M5.8 8.1L7.3 9.6L10.3 6.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
+            </svg>
+            <span>Run Capacity Check</span>
+          </button>
+        </div>
+
+        <div id="job-footer-controls" class="footer-controls" hidden>
+          <button id="cancel-job-btn" class="btn btn-cancel" type="button">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+            </svg>
+            <span id="cancel-job-label">Cancel</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Destructive Confirmation Modal -->
+    <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+      <div class="modal-dialog">
+        <div class="modal-head">
+          <span id="confirm-modal-title" class="modal-title">Confirm Destructive Operation</span>
+          <button id="confirm-close-btn" class="btn-icon" type="button" aria-label="Close confirmation dialog">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+            </svg>
+          </button>
+        </div>
+        <p id="confirm-modal-warning" class="modal-warning"></p>
+        <div class="modal-details">
+          <span class="modal-detail-key">Model</span>
+          <span id="confirm-model-val" class="modal-detail-val"></span>
+          <span class="modal-detail-key">Device Path</span>
+          <span id="confirm-path-val" class="modal-detail-val mono"></span>
+          <span class="modal-detail-key">Capacity</span>
+          <span id="confirm-capacity-val" class="modal-detail-val mono"></span>
+          <span class="modal-detail-key">Action</span>
+          <span id="confirm-action-val" class="modal-detail-val"></span>
+        </div>
+        <div class="modal-actions">
+          <button id="confirm-cancel-btn" class="btn" type="button">Cancel</button>
+          <button id="confirm-proceed-btn" class="btn btn-danger" type="button">Erase &amp; Proceed</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const tauri = window.__TAURI__;
+      const invoke = tauri && tauri.core ? tauri.core.invoke : null;
+      const listen = tauri && tauri.event ? tauri.event.listen : null;
+
+      const VALID_IMAGE_EXT_RE = /\.(iso|img|raw|gz|xz|zst|zip)$/i;
+
+      const state = {
+        activeTab: "flash",
+        busy: false,
+        jobRunning: false,
+        imagePath: null,
+        inspection: null,
+        checksumVerified: null,
+        driverDir: null,
+        drives: [],
+        drivesError: null,
+        selectedDevice: null,
+        restoreFs: "fat32",
+        probeNonDestructive: true,
+        probeReport: null,
+        lastEventError: false,
+        pendingConfirm: null,
+      };
+
+      const el = {
+        appMain: document.getElementById("app-main"),
+        tabFlashBtn: document.getElementById("tab-flash-btn"),
+        tabRestoreBtn: document.getElementById("tab-restore-btn"),
+        tabProbeBtn: document.getElementById("tab-probe-btn"),
+        panelFlash: document.getElementById("panel-flash"),
+        panelRestore: document.getElementById("panel-restore"),
+        panelProbe: document.getElementById("panel-probe"),
+        refreshBtn: document.getElementById("refresh-btn"),
+        pickImageBtn: document.getElementById("pick-image-btn"),
+        imagePathText: document.getElementById("image-path-text"),
+        imageSizeText: document.getElementById("image-size-text"),
+        imageInspectSummary: document.getElementById("image-inspect-summary"),
+        imageModeBadge: document.getElementById("image-mode-badge"),
+        inlineAlert: document.getElementById("inline-alert"),
+        inlineAlertTitle: document.getElementById("inline-alert-title"),
+        inlineAlertHint: document.getElementById("inline-alert-hint"),
+        inlineAlertDismiss: document.getElementById("inline-alert-dismiss"),
+        checksumInput: document.getElementById("checksum-input"),
+        verifyChecksumBtn: document.getElementById("verify-checksum-btn"),
+        checksumStatus: document.getElementById("checksum-status"),
+        flashDriveList: document.getElementById("flash-drive-list"),
+        restoreDriveList: document.getElementById("restore-drive-list"),
+        probeDriveList: document.getElementById("probe-drive-list"),
+        driveCountFlash: document.getElementById("drive-count-flash"),
+        driveCountRestore: document.getElementById("drive-count-restore"),
+        driveCountProbe: document.getElementById("drive-count-probe"),
+        fsFat32Btn: document.getElementById("fs-fat32-btn"),
+        fsExfatBtn: document.getElementById("fs-exfat-btn"),
+        restoreLabelInput: document.getElementById("restore-label-input"),
+        probeSafeBtn: document.getElementById("probe-safe-btn"),
+        probeFullBtn: document.getElementById("probe-full-btn"),
+        probeModeHint: document.getElementById("probe-mode-hint"),
+        probeStatusBadge: document.getElementById("probe-status-badge"),
+        probeReportedVal: document.getElementById("probe-reported-val"),
+        probeUsableVal: document.getElementById("probe-usable-val"),
+        probeVerdictVal: document.getElementById("probe-verdict-val"),
+        probeBlocksVal: document.getElementById("probe-blocks-val"),
+        verifyWriteCheck: document.getElementById("verify-write-check"),
+        windowsOptionsPanel: document.getElementById("windows-options-panel"),
+        winUserInput: document.getElementById("win-user-input"),
+        winEditionSelect: document.getElementById("win-edition-select"),
+        pickDriverBtn: document.getElementById("pick-driver-btn"),
+        driverDirText: document.getElementById("driver-dir-text"),
+        clearDriverBtn: document.getElementById("clear-driver-btn"),
+        winBitlockerCheck: document.getElementById("win-bitlocker-check"),
+        winBypassCheck: document.getElementById("win-bypass-check"),
+        winPrivacyCheck: document.getElementById("win-privacy-check"),
+        winCa2023Check: document.getElementById("win-ca2023-check"),
+        flashActionBtn: document.getElementById("flash-action-btn"),
+        restoreActionBtn: document.getElementById("restore-action-btn"),
+        probeActionBtn: document.getElementById("probe-action-btn"),
+        cancelJobBtn: document.getElementById("cancel-job-btn"),
+        cancelJobLabel: document.getElementById("cancel-job-label"),
+        flashFooterControls: document.getElementById("flash-footer-controls"),
+        restoreFooterControls: document.getElementById("restore-footer-controls"),
+        probeFooterControls: document.getElementById("probe-footer-controls"),
+        jobFooterControls: document.getElementById("job-footer-controls"),
+        confirmModal: document.getElementById("confirm-modal"),
+        confirmModalTitle: document.getElementById("confirm-modal-title"),
+        confirmModalWarning: document.getElementById("confirm-modal-warning"),
+        confirmModelVal: document.getElementById("confirm-model-val"),
+        confirmPathVal: document.getElementById("confirm-path-val"),
+        confirmCapacityVal: document.getElementById("confirm-capacity-val"),
+        confirmActionVal: document.getElementById("confirm-action-val"),
+        confirmCloseBtn: document.getElementById("confirm-close-btn"),
+        confirmCancelBtn: document.getElementById("confirm-cancel-btn"),
+        confirmProceedBtn: document.getElementById("confirm-proceed-btn"),
+        progressFill: document.getElementById("progress-fill"),
+        statusLine: document.getElementById("status-line"),
+        metricsLine: document.getElementById("metrics-line"),
+        bytesReadout: document.getElementById("bytes-readout"),
+        speedReadout: document.getElementById("speed-readout"),
+      };
+
+      function formatBytes(bytes) {
+        if (bytes == null || !Number.isFinite(bytes)) return "--";
+        if (bytes === 0) return "0 B";
+        const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+        let idx = 0;
+        let val = bytes;
+        while (val >= 1024 && idx < units.length - 1) {
+          val /= 1024;
+          idx++;
+        }
+        return idx === 0 ? `${val} B` : `${val.toFixed(1)} ${units[idx]}`;
+      }
+
+      function setStatus(text, tone = "muted") {
+        el.statusLine.textContent = text;
+        el.statusLine.className = `status-line ${tone}`;
+      }
+
+      function setProgress(percent, tone = "") {
+        const clamped = Math.max(0, Math.min(100, percent));
+        el.progressFill.style.width = `${clamped}%`;
+        el.progressFill.className = tone ? `progress-fill ${tone}` : "progress-fill";
+      }
+
+      function showInlineAlert(message, hint = null) {
+        el.inlineAlertTitle.textContent = message || "Operation failed";
+        if (hint && hint.trim().length > 0) {
+          el.inlineAlertHint.textContent = hint;
+          el.inlineAlertHint.hidden = false;
+        } else {
+          el.inlineAlertHint.textContent = "";
+          el.inlineAlertHint.hidden = true;
+        }
+        el.inlineAlert.hidden = false;
+      }
+
+      function hideInlineAlert() {
+        state.lastEventError = false;
+        el.inlineAlert.hidden = true;
+      }
+
+      function switchTab(tab) {
+        if (state.busy) return;
+        hideInlineAlert();
+        state.activeTab = tab;
+        const isFlash = tab === "flash";
+        const isRestore = tab === "restore";
+        const isProbe = tab === "probe";
+        el.tabFlashBtn.setAttribute("aria-selected", String(isFlash));
+        el.tabRestoreBtn.setAttribute("aria-selected", String(isRestore));
+        el.tabProbeBtn.setAttribute("aria-selected", String(isProbe));
+        el.panelFlash.classList.toggle("active", isFlash);
+        el.panelRestore.classList.toggle("active", isRestore);
+        el.panelProbe.classList.toggle("active", isProbe);
+        updateControls();
+      }
+
+      function renderProbeReport(report) {
+        if (!report) {
+          el.probeStatusBadge.hidden = true;
+          el.probeStatusBadge.textContent = "";
+          el.probeReportedVal.textContent = "--";
+          el.probeUsableVal.textContent = "--";
+          el.probeUsableVal.className = "probe-cell-val mono";
+          el.probeVerdictVal.textContent = "--";
+          el.probeVerdictVal.className = "probe-cell-val mono";
+          el.probeBlocksVal.textContent = "--";
+          return;
+        }
+
+        el.probeReportedVal.textContent = formatBytes(report.declared_bytes);
+        el.probeUsableVal.textContent = formatBytes(report.verified_bytes);
+
+        const labelMap = {
+          genuine: "Genuine",
+          limbo: "Fake - Limbo",
+          wraparound: "Fake - Wraparound",
+          damaged: "Damaged",
+        };
+        const label = labelMap[report.status] || String(report.status);
+        const ok = report.status === "genuine";
+
+        el.probeStatusBadge.hidden = false;
+        el.probeStatusBadge.textContent = ok ? "Genuine Media" : label;
+        el.probeStatusBadge.className = ok ? "mode-badge ok" : "mode-badge danger";
+
+        el.probeUsableVal.className = ok ? "probe-cell-val mono ok" : "probe-cell-val mono danger";
+        el.probeVerdictVal.textContent = label;
+        el.probeVerdictVal.className = ok ? "probe-cell-val mono ok" : "probe-cell-val mono danger";
+        const sec = (report.elapsed_ms / 1000).toFixed(1);
+        el.probeBlocksVal.textContent = report.wrap_offset_bytes != null
+          ? `${formatBytes(report.wrap_offset_bytes)} wrap · ${sec}s`
+          : `${sec}s`;
+      }
+
+      function renderImageInfo() {
+        if (!state.imagePath) {
+          el.imagePathText.textContent = "No image selected (.iso, .img, .raw, .gz, .xz, .zst, .zip)";
+          el.imagePathText.classList.add("empty");
+          el.imageSizeText.textContent = "";
+          el.imageInspectSummary.textContent = "Partition layout and mode appear after selection";
+          el.imageInspectSummary.className = "image-summary mono";
+          el.imageModeBadge.hidden = true;
+          el.imageModeBadge.textContent = "";
+          el.windowsOptionsPanel.hidden = true;
+          return;
+        }
+
+        el.imagePathText.textContent = state.imagePath;
+        el.imagePathText.classList.remove("empty");
+
+        if (!state.inspection) {
+          el.imageSizeText.textContent = "";
+          el.imageInspectSummary.textContent = "Inspecting partition table and mode…";
+          el.imageInspectSummary.className = "image-summary mono";
+          el.imageModeBadge.hidden = true;
+          el.imageModeBadge.textContent = "";
+          el.windowsOptionsPanel.hidden = true;
+          return;
+        }
+
+        const rep = state.inspection;
+        el.imageSizeText.textContent = rep.uncompressed_size != null
+          ? formatBytes(rep.uncompressed_size)
+          : rep.compression.toUpperCase();
+
+        const summaryParts = [`Mode: ${rep.recommended_mode}`];
+        if (rep.partition_table) {
+          summaryParts.push(`Partitions: ${rep.partition_table}`);
+        }
+        if (rep.first_usable_lba != null) {
+          summaryParts.push(
+            rep.first_usable_lba > 34
+              ? `First LBA ${rep.first_usable_lba} (bootloader slack 34..${rep.first_usable_lba})`
+              : `First LBA ${rep.first_usable_lba}`
+          );
+        }
+        el.imageInspectSummary.textContent = summaryParts.join(" · ");
+        el.imageInspectSummary.className =
+          rep.flash_mode === "unsupported"
+            ? "image-summary mono"
+            : "image-summary mono ready";
+
+        el.imageModeBadge.hidden = false;
+        const isWinIso = rep.kind === "windows_optical";
+        el.windowsOptionsPanel.hidden = !isWinIso;
+
+        if (rep.kind === "raw_disk" || rep.kind === "iso_hybrid") {
+          const tableLabel = rep.partition_table || rep.kind;
+          el.imageModeBadge.textContent = `${rep.recommended_mode} · ${tableLabel} (${rep.compression})`;
+          el.imageModeBadge.className = "mode-badge accent";
+        } else if (isWinIso) {
+          el.imageModeBadge.textContent = rep.recommended_mode;
+          el.imageModeBadge.className = "mode-badge accent";
+        } else {
+          el.imageModeBadge.textContent = "Unsupported header";
+          el.imageModeBadge.className = "mode-badge danger";
+        }
+      }
+
+      function renderDriveContainer(container, countEl) {
+        container.replaceChildren();
+
+        if (state.drivesError) {
+          countEl.textContent = "unavailable";
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          const title = document.createElement("div");
+          title.className = "empty-title";
+          title.textContent = "Drive enumeration unavailable";
+          const detail = document.createElement("div");
+          detail.className = "empty-detail mono";
+          detail.textContent = state.drivesError;
+          empty.append(title, detail);
+          container.appendChild(empty);
+          return;
+        }
+
+        countEl.textContent = state.drives.length === 1
+          ? "1 device"
+          : `${state.drives.length} devices`;
+
+        if (state.drives.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          const title = document.createElement("div");
+          title.className = "empty-title";
+          title.textContent = "No removable USB or SD drives detected";
+          const detail = document.createElement("div");
+          detail.className = "empty-detail";
+          detail.textContent = "Insert a removable drive and click Refresh. System disks are always excluded.";
+          empty.append(title, detail);
+          container.appendChild(empty);
+          return;
+        }
+
+        for (const drive of state.drives) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "drive-item";
+          btn.setAttribute("role", "radio");
+          const selected = state.selectedDevice === drive.device_path;
+          btn.setAttribute("aria-checked", String(selected));
+          btn.disabled = state.busy;
+
+          const left = document.createElement("div");
+          left.className = "drive-left";
+
+          const dot = document.createElement("span");
+          dot.className = "radio-dot";
+
+          const info = document.createElement("div");
+          info.className = "drive-info";
+
+          const model = document.createElement("div");
+          model.className = "drive-model";
+          model.textContent = drive.model || drive.device_path;
+
+          const sub = document.createElement("div");
+          sub.className = "drive-sub mono";
+          const mounts = drive.mount_points && drive.mount_points.length
+            ? ` · ${drive.mount_points.join(", ")}`
+            : "";
+          sub.textContent = `${drive.device_path} · ${drive.logical_sector_size}/${drive.physical_sector_size} B${mounts}`;
+
+          info.append(model, sub);
+          left.append(dot, info);
+
+          const right = document.createElement("div");
+          right.className = "drive-right";
+
+          const size = document.createElement("div");
+          size.className = "drive-size mono";
+          size.textContent = formatBytes(drive.size_bytes);
+
+          const bus = document.createElement("div");
+          bus.className = "drive-bus mono";
+          bus.textContent = String(drive.bus_type).toUpperCase();
+
+          right.append(size, bus);
+          btn.append(left, right);
+
+          btn.addEventListener("click", () => {
+            if (state.busy) return;
+            state.selectedDevice = drive.device_path;
+            renderDrives();
+            updateControls();
+          });
+
+          container.appendChild(btn);
+        }
+      }
+
+      function renderDrives() {
+        renderDriveContainer(el.flashDriveList, el.driveCountFlash);
+        renderDriveContainer(el.restoreDriveList, el.driveCountRestore);
+        renderDriveContainer(el.probeDriveList, el.driveCountProbe);
+      }
+
+      function updateControls() {
+        const hasImage = Boolean(state.imagePath);
+        const hasHash = el.checksumInput.value.trim().length > 0;
+        const flashModeOk = state.inspection &&
+          (state.inspection.flash_mode === "raw_dd" ||
+            state.inspection.flash_mode === "requires_fst_v02");
+        const hasTarget = Boolean(state.selectedDevice);
+
+        el.tabFlashBtn.disabled = state.busy;
+        el.tabRestoreBtn.disabled = state.busy;
+        el.tabProbeBtn.disabled = state.busy;
+        el.pickImageBtn.disabled = state.busy;
+        el.refreshBtn.disabled = state.busy;
+        el.checksumInput.disabled = state.busy;
+        el.verifyWriteCheck.disabled = state.busy;
+        el.winUserInput.disabled = state.busy;
+        el.winEditionSelect.disabled = state.busy;
+        el.pickDriverBtn.disabled = state.busy;
+        el.clearDriverBtn.disabled = state.busy;
+        el.winBitlockerCheck.disabled = state.busy;
+        el.winBypassCheck.disabled = state.busy;
+        el.winPrivacyCheck.disabled = state.busy;
+        el.winCa2023Check.disabled = state.busy;
+        el.verifyChecksumBtn.disabled = state.busy || !hasImage || !hasHash;
+        el.flashActionBtn.disabled = state.busy || !hasImage || !flashModeOk || !hasTarget;
+        el.restoreActionBtn.disabled = state.busy || !hasTarget;
+        el.probeActionBtn.disabled = state.busy || !hasTarget;
+        el.fsFat32Btn.disabled = state.busy;
+        el.fsExfatBtn.disabled = state.busy;
+        el.restoreLabelInput.disabled = state.busy;
+        el.probeSafeBtn.disabled = state.busy;
+        el.probeFullBtn.disabled = state.busy;
+
+        const showJobCancel = state.jobRunning;
+        el.flashFooterControls.hidden = showJobCancel || state.activeTab !== "flash";
+        el.restoreFooterControls.hidden = showJobCancel || state.activeTab !== "restore";
+        el.probeFooterControls.hidden = showJobCancel || state.activeTab !== "probe";
+        el.jobFooterControls.hidden = !showJobCancel;
+      }
+
+      async function refreshDrives() {
+        if (!invoke) {
+          state.drives = [];
+          state.drivesError = "Tauri IPC bridge unavailable outside desktop shell.";
+          renderDrives();
+          updateControls();
+          return;
+        }
+        try {
+          const list = await invoke("list_drives");
+          state.drives = Array.isArray(list) ? list : [];
+          state.drivesError = null;
+          if (!state.drives.some((d) => d.device_path === state.selectedDevice)) {
+            state.selectedDevice = null;
+          }
+        } catch (err) {
+          state.drives = [];
+          state.drivesError = String(err);
+          state.selectedDevice = null;
+        }
+        renderDrives();
+        updateControls();
+      }
+
+      async function selectImagePath(path) {
+        if (!invoke || state.busy || state.pendingConfirm || !path) return;
+        hideInlineAlert();
+        if (state.activeTab !== "flash") {
+          switchTab("flash");
+        }
+        state.imagePath = path;
+        state.inspection = null;
+        state.checksumVerified = null;
+        el.checksumStatus.hidden = true;
+        renderImageInfo();
+        setStatus("Inspecting image header…", "muted");
+        updateControls();
+
+        try {
+          const inspection = await invoke("inspect_image", { path });
+          state.inspection = inspection;
+          renderImageInfo();
+          if (inspection.flash_mode === "raw_dd" || inspection.flash_mode === "requires_fst_v02") {
+            setStatus(`Image ready · ${inspection.recommended_mode}`, "muted");
+          } else {
+            setStatus("Unrecognized image header; flashing disabled.", "err");
+          }
+        } catch (err) {
+          state.inspection = null;
+          renderImageInfo();
+          setStatus(String(err), "err");
+        }
+        updateControls();
+      }
+
+      function renderDriverDir() {
+        if (!state.driverDir) {
+          el.driverDirText.textContent = "Optional driver folder (Intel VMD/RST, AMD RAID, Wi-Fi)";
+          el.driverDirText.classList.add("empty");
+          el.clearDriverBtn.hidden = true;
+        } else {
+          el.driverDirText.textContent = state.driverDir;
+          el.driverDirText.classList.remove("empty");
+          el.clearDriverBtn.hidden = false;
+        }
+      }
+
+      async function pickDriverDir() {
+        if (!invoke || state.busy || state.pendingConfirm) return;
+        try {
+          const picked = await invoke("pick_driver_dir");
+          if (!picked) return;
+          state.driverDir = picked;
+          renderDriverDir();
+        } catch (err) {
+          setStatus(String(err), "err");
+        }
+      }
+
+      async function pickImage() {
+        if (!invoke || state.busy || state.pendingConfirm) return;
+        try {
+          const picked = await invoke("pick_image_file");
+          if (!picked) return;
+          await selectImagePath(picked);
+        } catch (err) {
+          setStatus(String(err), "err");
+          updateControls();
+        }
+      }
+
+      async function verifyChecksum() {
+        if (!invoke || !state.imagePath || state.busy) return;
+        const expected = el.checksumInput.value.trim();
+        if (!expected) return;
+        state.busy = true;
+        updateControls();
+        el.checksumStatus.hidden = false;
+        el.checksumStatus.className = "inline-meta mono";
+        el.checksumStatus.textContent = "Hashing image…";
+        try {
+          const res = await invoke("verify_image_checksum", {
+            path: state.imagePath,
+            expectedHash: expected,
+          });
+          state.checksumVerified = res;
+          el.checksumStatus.className = "inline-meta mono ok";
+          el.checksumStatus.textContent = `Checksum OK (${res.algorithm.toUpperCase()}) · ${formatBytes(res.bytes_hashed)}`;
+        } catch (err) {
+          state.checksumVerified = null;
+          el.checksumStatus.className = "inline-meta mono err";
+          el.checksumStatus.textContent = String(err);
+        } finally {
+          state.busy = false;
+          updateControls();
+        }
+      }
+
+      function selectedDriveInfo() {
+        return state.drives.find((d) => d.device_path === state.selectedDevice) || null;
+      }
+
+      function closeConfirmModal() {
+        state.pendingConfirm = null;
+        el.confirmModal.hidden = true;
+      }
+
+      function openConfirmModal(actionLabel, confirmBtnLabel, onConfirm) {
+        const drive = selectedDriveInfo();
+        if (!drive || state.busy) return;
+        const cap = formatBytes(drive.size_bytes);
+        el.confirmModalTitle.textContent = `Confirm ${confirmBtnLabel}`;
+        el.confirmModalWarning.textContent = `All data on ${drive.model} (${cap}, ${drive.device_path}) will be permanently erased.`;
+        el.confirmModelVal.textContent = drive.model;
+        el.confirmPathVal.textContent = drive.device_path;
+        el.confirmCapacityVal.textContent = cap;
+        el.confirmActionVal.textContent = actionLabel;
+        el.confirmProceedBtn.textContent = confirmBtnLabel;
+        state.pendingConfirm = onConfirm;
+        el.confirmModal.hidden = false;
+        el.confirmCancelBtn.focus();
+      }
+
+      function requestFlashConfirm() {
+        if (!invoke || state.busy || !state.imagePath || !state.selectedDevice) return;
+        const mode = state.inspection ? state.inspection.recommended_mode : "Flash";
+        openConfirmModal(`Flash OS image (${mode})`, "Erase & Flash", startFlash);
+      }
+
+      function requestRestoreConfirm() {
+        if (!invoke || state.busy || !state.selectedDevice) return;
+        openConfirmModal(`Restore USB (${state.restoreFs.toUpperCase()})`, "Erase & Restore", startRestore);
+      }
+
+      function requestProbeConfirm() {
+        if (!invoke || state.busy || !state.selectedDevice) return;
+        if (state.probeNonDestructive) {
+          startProbe();
+        } else {
+          openConfirmModal("Destructive Capacity Probe", "Erase & Probe", startProbe);
+        }
+      }
+
+      async function cancelActiveJob() {
+        if (!invoke || !state.jobRunning) return;
+        el.cancelJobBtn.disabled = true;
+        el.cancelJobLabel.textContent = "Cancelling…";
+        setStatus("Cancelling active operation…", "muted");
+        try {
+          await invoke("cancel_active_job");
+        } catch (err) {
+          setStatus(String(err), "err");
+        }
+      }
+
+      function resetTelemetryReadout() {
+        el.metricsLine.hidden = true;
+        el.bytesReadout.textContent = "";
+        el.speedReadout.textContent = "";
+        el.speedReadout.hidden = true;
+      }
+
+      async function runDiskJob(initialStatus, actionFn) {
+        if (!invoke || state.busy || !state.selectedDevice) return;
+        hideInlineAlert();
+        state.busy = true;
+        state.jobRunning = true;
+        el.cancelJobBtn.disabled = false;
+        el.cancelJobLabel.textContent = "Cancel";
+        setProgress(0);
+        resetTelemetryReadout();
+        setStatus(initialStatus, "muted");
+        updateControls();
+        renderDrives();
+
+        try {
+          await actionFn();
+        } catch (err) {
+          setProgress(100, "error");
+          const errStr = String(err);
+          setStatus(errStr, "err");
+          if (!state.lastEventError) {
+            showInlineAlert(errStr, null);
+          }
+        } finally {
+          state.busy = false;
+          state.jobRunning = false;
+          el.cancelJobBtn.disabled = false;
+          el.cancelJobLabel.textContent = "Cancel";
+          resetTelemetryReadout();
+          updateControls();
+          renderDrives();
+        }
+      }
+
+      async function startFlash() {
+        if (!state.imagePath) return;
+        const checksum = el.checksumInput.value.trim();
+        const isWinIso = state.inspection && state.inspection.kind === "windows_optical";
+        const winUser = el.winUserInput.value.trim();
+        const winKey = el.winEditionSelect.value.trim();
+        const unattend = isWinIso
+          ? {
+              local_username: winUser.length ? winUser : null,
+              disable_bitlocker: el.winBitlockerCheck.checked,
+              bypass_requirements: el.winBypassCheck.checked,
+              skip_privacy_prompts: el.winPrivacyCheck.checked,
+              ca_2023_bootloader: el.winCa2023Check.checked,
+              edition_key: winKey.length ? winKey : null,
+              arch: "amd64",
+            }
+          : null;
+        const driverDir = isWinIso && state.driverDir ? state.driverDir : null;
+
+        await runDiskJob("Launching instx-writer…", async () => {
+          const sha = await invoke("flash_image", {
+            imagePath: state.imagePath,
+            targetDevice: state.selectedDevice,
+            verify: el.verifyWriteCheck.checked,
+            checksum: checksum.length ? checksum : null,
+            unattend,
+            driverDir,
+          });
+          setProgress(100, "done");
+          setStatus(sha ? `Flash complete · SHA-256 ${sha}` : "Flash complete", "ok");
+        });
+      }
+
+      async function startRestore() {
+        const label = el.restoreLabelInput.value.trim();
+        await runDiskJob("Launching instx-writer restore…", async () => {
+          await invoke("restore_drive", {
+            targetDevice: state.selectedDevice,
+            filesystem: state.restoreFs,
+            label: label.length ? label : null,
+          });
+          setProgress(100, "done");
+          setStatus(`Restore complete (${state.restoreFs.toUpperCase()})`, "ok");
+        });
+      }
+
+      async function startProbe() {
+        state.probeReport = null;
+        renderProbeReport(null);
+        await runDiskJob("Launching instx-writer probe…", async () => {
+          const report = await invoke("probe_drive", {
+            targetDevice: state.selectedDevice,
+            nonDestructive: state.probeNonDestructive,
+          });
+          state.probeReport = report;
+          renderProbeReport(report);
+          if (report.status === "genuine") {
+            setProgress(100, "done");
+            setStatus(`Verified genuine capacity (${formatBytes(report.verified_bytes)})`, "ok");
+          } else {
+            setProgress(100, "error");
+            setStatus(
+              `Counterfeit or damaged media: ${formatBytes(report.verified_bytes)} usable of ${formatBytes(report.declared_bytes)}`,
+              "err"
+            );
+          }
+        });
+      }
+
+      function handleFlashEvent(ev) {
+        if (!ev || !ev.event) return;
+        if (ev.event === "stage") {
+          setStatus(ev.detail || ev.stage, "muted");
+        } else if (ev.event === "progress") {
+          const pct = ev.total_bytes > 0 ? (ev.bytes_written / ev.total_bytes) * 100 : 0;
+          setProgress(pct);
+          setStatus(state.activeTab === "probe" ? "Writing probe blocks…" : "Writing raw blocks…", "muted");
+          el.metricsLine.hidden = false;
+          el.bytesReadout.textContent = ev.total_bytes > 0
+            ? `${formatBytes(ev.bytes_written)} / ${formatBytes(ev.total_bytes)}`
+            : formatBytes(ev.bytes_written);
+          if (ev.speed_bps > 0) {
+            el.speedReadout.hidden = false;
+            el.speedReadout.textContent = `${formatBytes(ev.speed_bps)}/s`;
+          } else {
+            el.speedReadout.hidden = true;
+            el.speedReadout.textContent = "";
+          }
+        } else if (ev.event === "verifying") {
+          const pct = ev.total_bytes > 0 ? (ev.bytes_checked / ev.total_bytes) * 100 : 0;
+          setProgress(pct);
+          setStatus(
+            state.activeTab === "probe"
+              ? "Verifying cold read-back…"
+              : "Verifying cold-cache read-back…",
+            "muted"
+          );
+          el.metricsLine.hidden = false;
+          el.bytesReadout.textContent = ev.total_bytes > 0
+            ? `${formatBytes(ev.bytes_checked)} / ${formatBytes(ev.total_bytes)}`
+            : formatBytes(ev.bytes_checked);
+          el.speedReadout.hidden = false;
+          el.speedReadout.textContent = state.activeTab === "probe" ? "BLAKE3" : "SHA-256";
+        } else if (ev.event === "done") {
+          resetTelemetryReadout();
+          setProgress(100, "done");
+          setStatus(ev.sha256 ? `Done · SHA-256 ${ev.sha256}` : "Done", "ok");
+        } else if (ev.event === "probe_done") {
+          resetTelemetryReadout();
+          state.probeReport = ev;
+          renderProbeReport(ev);
+          const ok = ev.status === "genuine";
+          setProgress(100, ok ? "done" : "error");
+          setStatus(
+            ok
+              ? `Verified genuine capacity (${formatBytes(ev.verified_bytes)})`
+              : `Counterfeit/damaged media: ${formatBytes(ev.verified_bytes)} usable of ${formatBytes(ev.declared_bytes)}`,
+            ok ? "ok" : "err"
+          );
+        } else if (ev.event === "error") {
+          resetTelemetryReadout();
+          setProgress(100, "error");
+          state.lastEventError = true;
+          const msg = ev.hint ? `${ev.message} (${ev.hint})` : ev.message;
+          setStatus(msg, "err");
+          showInlineAlert(ev.message, ev.hint);
+        }
+      }
+
+      el.inlineAlertDismiss.addEventListener("click", hideInlineAlert);
+
+      el.tabFlashBtn.addEventListener("click", () => switchTab("flash"));
+      el.tabRestoreBtn.addEventListener("click", () => switchTab("restore"));
+      el.tabProbeBtn.addEventListener("click", () => switchTab("probe"));
+      el.refreshBtn.addEventListener("click", refreshDrives);
+      el.pickImageBtn.addEventListener("click", pickImage);
+      el.pickDriverBtn.addEventListener("click", pickDriverDir);
+      el.clearDriverBtn.addEventListener("click", () => {
+        if (state.busy) return;
+        state.driverDir = null;
+        renderDriverDir();
+      });
+      el.verifyChecksumBtn.addEventListener("click", verifyChecksum);
+      el.checksumInput.addEventListener("input", () => {
+        state.checksumVerified = null;
+        el.checksumStatus.hidden = true;
+        updateControls();
+      });
+      el.flashActionBtn.addEventListener("click", requestFlashConfirm);
+      el.restoreActionBtn.addEventListener("click", requestRestoreConfirm);
+      el.probeActionBtn.addEventListener("click", requestProbeConfirm);
+      el.cancelJobBtn.addEventListener("click", cancelActiveJob);
+
+      el.confirmCloseBtn.addEventListener("click", closeConfirmModal);
+      el.confirmCancelBtn.addEventListener("click", closeConfirmModal);
+      el.confirmModal.addEventListener("click", (e) => {
+        if (e.target === el.confirmModal) closeConfirmModal();
+      });
+      el.confirmProceedBtn.addEventListener("click", () => {
+        const fn = state.pendingConfirm;
+        closeConfirmModal();
+        if (typeof fn === "function") fn();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !el.confirmModal.hidden) {
+          e.preventDefault();
+          closeConfirmModal();
+        }
+      });
+
+      for (const btn of [el.fsFat32Btn, el.fsExfatBtn]) {
+        btn.addEventListener("click", () => {
+          state.restoreFs = btn.dataset.fs;
+          el.fsFat32Btn.setAttribute("aria-pressed", String(state.restoreFs === "fat32"));
+          el.fsExfatBtn.setAttribute("aria-pressed", String(state.restoreFs === "exfat"));
+        });
+      }
+
+      for (const btn of [el.probeSafeBtn, el.probeFullBtn]) {
+        btn.addEventListener("click", () => {
+          state.probeNonDestructive = btn.dataset.mode === "safe";
+          el.probeSafeBtn.setAttribute("aria-pressed", String(state.probeNonDestructive));
+          el.probeFullBtn.setAttribute("aria-pressed", String(!state.probeNonDestructive));
+          el.probeModeHint.textContent = state.probeNonDestructive
+            ? "Preserves existing files by backing up touched 4 KiB blocks in RAM"
+            : "Full wipe mode with 64 MiB cache-busting burst on ≥16 GiB drives";
+        });
+      }
+
+      if (listen) {
+        listen("instx://flash-event", (msg) => handleFlashEvent(msg.payload));
+        listen("tauri://drag-enter", () => {
+          if (state.busy || state.pendingConfirm) return;
+          el.appMain.classList.add("drop-hover");
+        });
+        listen("tauri://drag-leave", () => {
+          el.appMain.classList.remove("drop-hover");
+        });
+        listen("tauri://drag-drop", (msg) => {
+          el.appMain.classList.remove("drop-hover");
+          if (state.busy || state.pendingConfirm) return;
+          const paths = msg && msg.payload && Array.isArray(msg.payload.paths)
+            ? msg.payload.paths
+            : [];
+          if (!paths.length) return;
+          const match = paths.find((p) => VALID_IMAGE_EXT_RE.test(String(p)));
+          if (!match) {
+            showInlineAlert(
+              "Unsupported image file type",
+              "Drop an .iso, .img, .raw, .gz, .xz, .zst, or .zip image file."
+            );
+            return;
+          }
+          selectImagePath(String(match));
+        });
+      }
+
+      renderImageInfo();
+      renderDriverDir();
+      renderProbeReport(null);
+      refreshDrives();
+    })();
+  </script>
+</body>
+</html>

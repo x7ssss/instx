@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=instx
+GenericName=OS Image Flasher
+Comment=Offline, zero-telemetry OS image flasher, USB restorer, and counterfeit-drive verifier
+Exec=/usr/bin/instx-gui
+Icon=instx
+Terminal=false
+Categories=System;Utility;Filesystem;
+Keywords=iso;usb;flash;image;disk;
+StartupNotify=true

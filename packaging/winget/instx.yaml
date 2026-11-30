@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.6.0.schema.json
+
+PackageIdentifier: instx.instx
+PackageVersion: <VERSION>
+PackageLocale: en-US
+Publisher: instx
+PublisherUrl: https://github.com/instx/instx
+PublisherSupportUrl: https://github.com/instx/instx/issues
+PackageName: instx
+PackageUrl: https://github.com/instx/instx
+License: MIT OR Apache-2.0
+LicenseUrl: https://github.com/instx/instx/blob/main/LICENSE
+ShortDescription: Offline, zero-telemetry, zero-blob OS image flasher, USB restorer, and counterfeit-drive verifier.
+Moniker: instx
+Tags:
+  - bootable-usb
+  - disk-imaging
+  - flasher
+  - iso
+  - offline
+Installers:
+  - Architecture: x64
+    InstallerType: zip
+    NestedInstallerType: portable
+    NestedInstallerFiles:
+      - RelativeFilePath: instx.exe
+        PortableCommandAlias: instx
+      - RelativeFilePath: instx-gui.exe
+        PortableCommandAlias: instx-gui
+    InstallerUrl: https://github.com/instx/instx/releases/download/v<VERSION>/instx-v<VERSION>-windows-x86_64.zip
+    InstallerSha256: <SHA256>
+    UpgradeBehavior: install
+ManifestType: singleton
+ManifestVersion: 1.6.0

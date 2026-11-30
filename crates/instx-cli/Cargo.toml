@@ -1,0 +1,14 @@
+[package]
+name = "instx-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Unprivileged CLI frontend for instx"
+
+[[bin]]
+name = "instx"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+instx-core.workspace = true

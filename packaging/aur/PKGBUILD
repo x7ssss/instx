@@ -1,0 +1,37 @@
+# Maintainer: instx maintainers <https://github.com/instx/instx>
+pkgname=instx-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Offline, zero-telemetry, zero-blob OS image flasher, USB restorer, and counterfeit-drive verifier"
+arch=('x86_64')
+url="https://github.com/instx/instx"
+license=('MIT' 'Apache-2.0')
+depends=('gtk3' 'webkit2gtk-4.1' 'polkit')
+provides=('instx')
+conflicts=('instx')
+options=('!strip')
+source=("instx-v${pkgver}-linux-x86_64.tar.gz::https://github.com/instx/instx/releases/download/v${pkgver}/instx-v${pkgver}-linux-x86_64.tar.gz"
+        "instx.desktop")
+sha256sums=('<SHA256>'
+            '<DESKTOP_SHA256>')
+
+package() {
+  install -dm755 "${pkgdir}/usr/lib/instx" "${pkgdir}/usr/bin"
+
+  # Keep instx-gui, instx, and instx-writer co-located for portable resolution via /proc/self/exe.
+  install -Dm755 "${srcdir}/instx-gui" "${pkgdir}/usr/lib/instx/instx-gui"
+  install -Dm755 "${srcdir}/instx" "${pkgdir}/usr/lib/instx/instx"
+  install -Dm755 "${srcdir}/instx-writer" "${pkgdir}/usr/lib/instx/instx-writer"
+
+  ln -s /usr/lib/instx/instx-gui "${pkgdir}/usr/bin/instx-gui"
+  ln -s /usr/lib/instx/instx "${pkgdir}/usr/bin/instx"
+
+  install -Dm644 "${srcdir}/packaging/linux/org.instx.writer.policy" \
+    "${pkgdir}/usr/share/polkit-1/actions/org.instx.writer.policy"
+  sed -i 's|/usr/local/bin/instx-writer|/usr/lib/instx/instx-writer|g' \
+    "${pkgdir}/usr/share/polkit-1/actions/org.instx.writer.policy"
+
+  install -Dm644 "${srcdir}/instx.desktop" "${pkgdir}/usr/share/applications/instx.desktop"
+  install -Dm644 "${srcdir}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 "${srcdir}/VERIFY.md" "${pkgdir}/usr/share/doc/${pkgname}/VERIFY.md"
+}
