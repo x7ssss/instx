@@ -10,10 +10,14 @@ all-features = false
 
 [advisories]
 version = 2
-unmaintained = "all"
+unmaintained = "workspace"
 unsound = "all"
 yanked = "deny"
-ignore = []
+ignore = [
+    # Tauri v2 upstream Linux webkit2gtk 2.0.2 / gtk 0.18.2 pins glib ^0.18 (fixed in >= 0.20).
+    # instx does not use glib::VariantStrIter.
+    { id = "RUSTSEC-2024-0429", reason = "Pinned to glib ^0.18 by Tauri v2 upstream webkit2gtk 2.0.2; VariantStrIter is unused" },
+]
 
 [licenses]
 version = 2

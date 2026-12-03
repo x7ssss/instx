@@ -211,7 +211,7 @@ fn parse_proc_mounts_and_swaps() -> LinuxMountInfo {
 }
 
 fn is_system_mount_point(mount: &str) -> bool {
-    SYSTEM_MOUNT_POINTS.iter().any(|&sys| mount == sys)
+    SYSTEM_MOUNT_POINTS.contains(&mount)
 }
 
 /// Enumerates all physical block devices via Linux `/sys/block` and `/proc`.

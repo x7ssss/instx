@@ -57,6 +57,7 @@ pub(crate) struct DirectOpenOptions {
     /// Whether to clear read-only/offline disk attributes and wipe any existing
     /// partition layout via OS IOCTLs on open (`true` for flash/restore,
     /// `false` for non-destructive probing).
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     pub clear_layout: bool,
 }
 

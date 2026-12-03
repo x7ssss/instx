@@ -172,6 +172,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
+            --repo "${GITHUB_REPOSITORY}" \
             artifacts/instx-v*-windows-x86_64.zip \
             artifacts/instx-v*-linux-x86_64.tar.gz \
             artifacts/SHA256SUMS.txt \
