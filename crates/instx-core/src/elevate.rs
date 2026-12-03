@@ -207,7 +207,7 @@ fn quote_windows_arg(arg: &str) -> String {
     out
 }
 
-#[cfg(any(target_os = "windows", test))]
+#[cfg(target_os = "windows")]
 fn join_windows_args(args: &[String]) -> String {
     args.iter()
         .map(|a| quote_windows_arg(a))
